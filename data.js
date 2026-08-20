@@ -86,7 +86,7 @@ const AGE = {
   dewasa: { label: 'Sawit Dewasa (sudah berbuah)', short: 'Sawit Dewasa' }
 };
 
-const TANK_LITRES = 15;
+const TANK_LITRES = 16;
 
 /* ---------- utilitas ---------- */
 

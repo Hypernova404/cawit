@@ -181,6 +181,7 @@ function strukTableHtml(rows, title, isAlt) {
 function renderResult(result) {
   const area = document.getElementById('resultArea');
   area.classList.remove('hidden');
+  lastResult = result;
 
   /* --- kartu LCC saja --- */
   if (result.lccOnly) {
@@ -207,7 +208,7 @@ function renderResult(result) {
   const pills =
     '<div class="summary-pills">' +
       '<div class="pill"><div class="p-label">💧 Total Air Semprot</div><div class="p-value">' + fmt(w.totalAir) + ' liter</div><div class="p-sub">' + fmt(w.waterMin) + '–' + fmt(w.waterMax) + ' liter per ha</div></div>' +
-      '<div class="pill"><div class="p-label">🪣 Tangki Semprot</div><div class="p-value">' + fmt(w.tanks) + ' tangki</div><div class="p-sub">@15 liter per tangki gendong</div></div>' +
+      '<div class="pill"><div class="p-label">🪣 Tangki Semprot</div><div class="p-value">' + fmt(w.tanks) + ' tangki</div><div class="p-sub">16 liter per tangki gendong</div></div>' +
       '<div class="pill"><div class="p-label">🧴 Perekat (Agristick)</div><div class="p-value">± ' + fmt(s.qty) + ' ml</div><div class="p-sub">' + s.packLabel + ' — dipakai paling akhir</div></div>' +
       '<div class="pill"><div class="p-label">🎨 Pewarna semprot (opsional)</div><div class="p-value">± ' + fmt(p.ml) + ' ml</div><div class="p-sub">agar area yang sudah disemprot terlihat jelas</div></div>' +
     '</div>';
@@ -249,7 +250,7 @@ function renderResult(result) {
     { k: 'Bahan Tambahan (Perekat)', v: s.sticker.label + ' (±' + fmt(s.qty) + ' ml)' },
     { k: 'Jumlah Bahan Tambahan', v: s.packLabel },
     { k: 'Jumlah Air Semprot', v: fmt(w.totalAir) + ' liter' },
-    { k: 'Jumlah Tangki Semprot (@15L)', v: w.tanks + ' tangki' },
+    { k: 'Jumlah Tangki Semprot (16L)', v: w.tanks + ' tangki' },
     { k: 'Catatan/Peringatan', v: result.notes.slice(0, 4).join(' ') }
   ];
 
@@ -295,42 +296,128 @@ function renderResult(result) {
     actions;
 }
 
-/* ---------- cetak / unduh PDF ---------- */
+/* ---------- cetak / unduh PDF (teks + tabel, tanpa warna web) ---------- */
+let lastResult = null;
+
+function pageBreak(doc, y, margin, bottom) {
+  return y > bottom ? margin : y;
+}
+
+function labelParts(comps, withPair) {
+  const parts = comps.map(function (c) { return c.herb.label; });
+  if (withPair) parts.push(HERBS[comps[0].pairHerbId].label);
+  return parts.join(' + ');
+}
+function qtyParts(comps, withPair) {
+  const parts = comps.map(function (c) { return fmt(c.qty) + ' ' + c.unit; });
+  if (withPair) parts.push(fmt(comps[0].pairQty) + ' gram');
+  return parts.join(' + ');
+}
+function packParts(comps, withPair) {
+  const parts = comps.map(function (c) { return c.packLabel; });
+  if (withPair) parts.push(comps[0].pairPack.count + ' bungkus ' + fmt(comps[0].pairPack.size) + ' gram');
+  return parts.join(' + ');
+}
+
+function drawLine(doc, x1, y, x2) {
+  doc.setDrawColor(150); doc.setLineWidth(0.3);
+  doc.line(x1, y, x2, y);
+}
+
+function addStrukSection(doc, title, rows, y, margin, width) {
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+  doc.text(title, margin, y); y += 1; y = pageBreak(doc, y, margin, 282);
+  drawLine(doc, margin, y, margin + width); y += 3;
+  rows.forEach(function (r) {
+    const kH = doc.splitTextToSize(r.k + ':', width * 0.34);
+    const vH = doc.splitTextToSize(String(r.v), width * 0.62);
+    const h = Math.max(kH.length, vH.length) * 4.6;
+    y = pageBreak(doc, y, margin, 286);
+    if (y + h > 286) { doc.addPage(); y = margin + 3; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text(kH, margin, y);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+    doc.text(vH, margin + width * 0.34, y);
+    y += h;
+  });
+  return y + 2;
+}
+
 function cetakPdf() {
   const btn = document.querySelector('.btn-print');
-  const area = document.getElementById('resultArea');
-  if (!btn || !area) return;
+  const res = lastResult;
+  if (!btn || !res) return;
   btn.disabled = true;
   const orig = btn.textContent;
   btn.textContent = '⏳ Menyiapkan PDF…';
-  html2canvas(area, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false })
-    .then(function (canvas) {
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pw = pdf.internal.pageSize.getWidth();
-      const ph = pdf.internal.pageSize.getHeight();
-      const imgW = pw;
-      const imgH = (canvas.height * imgW) / canvas.width;
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      let heightLeft = imgH;
-      let position = 0;
-      pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
-      heightLeft -= ph;
-      while (heightLeft > 0) {
-        position -= ph;
-        pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
-        heightLeft -= ph;
-      }
-      pdf.save('cawit-hasil-perhitungan.pdf');
-    })
-    .catch(function () {
-      window.print();
-    })
-    .finally(function () {
-      btn.disabled = false;
-      btn.textContent = orig;
-    });
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    const margin = 14;
+    const width = doc.internal.pageSize.getWidth() - margin * 2;
+    const bottom = 286;
+    let y = 22;
+
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16);
+    doc.text('HASIL PERHITUNGAN KEBUTUHAN OBAT SEMPROT', margin, y); y += 5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+    doc.text('Aplikasi Cawit  •  ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), margin, y); y += 8;
+
+    const metaRows = [
+      { k: 'Luas Lahan', v: fmt(res.luas) + ' ha' },
+      { k: 'Jenis Gulma Terpilih', v: res.weedLabels.join(', ') },
+      { k: 'Umur Tanaman Sawit', v: (res.age === 'muda' ? AGE.muda.short : AGE.dewasa.short) }
+    ];
+    y = addStrukSection(doc, 'INFORMASI LAHAN & GULMA', metaRows, y, margin, width);
+    y += 3;
+
+    const hasPairMain = res.pair !== null;
+    const mainRows = [
+      { k: 'Bahan Aktif (Obat Utama)', v: labelParts(res.main, hasPairMain) },
+      { k: 'Jumlah Bahan Aktif', v: qtyParts(res.main, hasPairMain) },
+      { k: 'Estimasi Kemasan Dibeli', v: packParts(res.main, hasPairMain) },
+      { k: 'Takaran Rentang (per ha)', v: res.main.map(function (c) { return c.herb.label + ' ' + fmt(c.rule.doseMin) + '–' + fmt(c.rule.doseMax) + (c.unit === 'gram' ? ' gram' : ' liter'); }).join('; ') }
+    ];
+    y = addStrukSection(doc, 'REKOMENDASI UTAMA', mainRows, y, margin, width);
+    y += 3;
+
+    const airRows = [
+      { k: 'Bahan Tambahan (Perekat) ' + res.sticker.sticker.label, v: '± ' + fmt(res.sticker.qty) + ' ml (' + res.sticker.packLabel + ')' },
+      { k: 'Jumlah Air Semprot', v: fmt(res.water.totalAir) + ' liter' },
+      { k: 'Jumlah Tangki Semprot (16L)', v: res.water.tanks + ' tangki' }
+    ];
+    y = addStrukSection(doc, 'AIR & TANGKI SEMPROT', airRows, y, margin, width);
+    y += 3;
+
+    if (res.alt && res.alt.length) {
+      const hasPairAlt = res.alt.some(function (c) { return c.hasPair; });
+      const altRows = [
+        { k: 'Bahan Aktif (Alternatif)', v: labelParts(res.alt, hasPairAlt) },
+        { k: 'Jumlah Bahan Aktif', v: qtyParts(res.alt, hasPairAlt) },
+        { k: 'Estimasi Kemasan Dibeli', v: packParts(res.alt, hasPairAlt) },
+        { k: 'Jumlah Air & Tangki', v: 'Sama seperti rekomendasi utama (' + fmt(res.water.totalAir) + ' liter / ' + res.water.tanks + ' tangki)' }
+      ];
+      y = addStrukSection(doc, 'ALTERNATIF (JIKA OBAT UTAMA TIDAK TERSEDIA)', altRows, y, margin, width);
+      y += 3;
+    }
+
+    const notesRows = res.notes.map(function (n) { return { k: '•', v: n }; });
+    y = addStrukSection(doc, 'CATATAN & KEAMANAN', notesRows, y, margin, width);
+    y += 4;
+
+    const dis = 'Catatan: Jumlah ini adalah perkiraan umum berdasarkan panduan pertanian. Kondisi gulma dan cuaca di kebun bisa berbeda-beda. Selalu sesuaikan dengan label resmi kemasan obat yang dibeli dan, bila ragu, konsultasikan kepada penyuluh pertanian (PPL) atau toko pertanian terpercaya di daerah Anda. Aplikasi ini hanya menghitung kebutuhan bahan dan air, bukan biaya.';
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5);
+    const dl = doc.splitTextToSize(dis, width);
+    y = pageBreak(doc, y, margin, bottom);
+    doc.text(dl, margin, y);
+
+    doc.save('cawit-hasil-perhitungan.pdf');
+  } catch (e) {
+    window.print();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
 }
 
 function resetBtnHtml() {
