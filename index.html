@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cawit — Kalkulator kebutuhan obat semprot gulma kebun sawit untuk petani. Hitung berapa obat, air, dan tangki semprot yang dibutuhkan lahan kamu.">
+  <title>Cawit 🌴 Kalkulator Obat Semprot Kebun Sawit</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🌴</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand">🌴 Cawit</div>
+      <h1>Kalkulator Obat Semprot Kebun Sawit</h1>
+      <p class="tagline">Hitung kebutuhan obat, air, dan tangki semprot sebelum belanja ke kios — biar pas, tidak kekurangan atau kebanyakan.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card form-card" id="formCard">
+      <div class="field">
+        <label for="luas">📐 Luas Lahan (hektar)</label>
+        <input type="number" id="luas" inputmode="decimal" step="0.1" min="0" placeholder="Contoh: 2.5" autocomplete="off">
+        <p class="hint">1 hektar ≈ lapangan bola / 100 m × 100 m. Tidak yakin luas lahanmu? Tanya penyuluh atau ukur saja perkiraannya.</p>
+        <p class="error hidden" id="luasError"></p>
+      </div>
+
+      <div class="field">
+        <label>🌿 Gulma / Rumput Liar di Kebunmu <span class="req">(boleh pilih lebih dari satu)</span></label>
+        <p class="hint">Biasanya campur-campur, jadi pilih semua jenis yang kamu lihat tumbuh di kebun.</p>
+        <div id="weedCards" class="weed-grid"></div>
+        <p class="error hidden" id="weedError"></p>
+      </div>
+
+      <div class="field">
+        <label>🌱 Umur Tanaman Sawit</label>
+        <div class="age-options" id="ageOptions">
+          <label class="age-opt">
+            <input type="radio" name="age" value="muda">
+            <span class="age-box">
+              <span class="age-emoji">🌿</span>
+              <span><strong>Sawit Muda</strong><br><small>Baru tanam s/d ±3–4 tahun, belum berbuah</small></span>
+            </span>
+          </label>
+          <label class="age-opt">
+            <input type="radio" name="age" value="dewasa">
+            <span class="age-box">
+              <span class="age-emoji">🌴</span>
+              <span><strong>Sawit Dewasa</strong><br><small>Sudah berbuah</small></span>
+            </span>
+          </label>
+        </div>
+        <p class="error hidden" id="ageError"></p>
+      </div>
+
+      <button class="btn-primary" id="hitungBtn">💧 Hitung Kebutuhan Obat Semprot</button>
+    </section>
+
+    <section id="resultArea" class="hidden"></section>
+
+    <section class="card disclaimer">
+      <p>⚠️ <strong>Catatan penting:</strong> Jumlah di aplikasi ini adalah <strong>perkiraan umum</strong> berdasarkan panduan pertanian, bukan pengganti label resmi. Kondisi gulma dan cuaca di kebun bisa berbeda-beda — sesuaikan selalu dengan <strong>label kemasan obat yang dibeli</strong> dan kalau ragu tanyakan ke penyuluh pertanian (PPL) atau toko pertanian terpercaya di daerahmu.</p>
+      <p class="small">Aplikasi hanya menghitung kebutuhan bahan &amp; air — <strong>bukan harga/biaya</strong>. Herbisida berbahan Paraquat dan 2,4-D Amina tidak ada di sini karena izin edarnya sudah dicabut Kementerian Pertanian RI.</p>
+    </section>
+
+    <footer class="foot">🌿 Dibuat sederhana untuk petani sawit rakyat Indonesia</footer>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
