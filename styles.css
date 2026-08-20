@@ -308,6 +308,7 @@ input[type="number"]:focus { outline: none; border-color: var(--green-700); back
   margin-top: 12px;
 }
 .btn-print:active { transform: translateY(1px); }
+.btn-print:disabled { opacity: 0.6; cursor: wait; }
 
 .foot { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 26px; }
 

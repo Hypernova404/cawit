@@ -213,10 +213,10 @@ function renderResult(result) {
     '</div>';
 
   const buyStrip =
-    '<div class="buy-strip"><span class="buy-label">🛒 Yang dibawa ke kios (obat utama):</span> ' +
+    '<div class="buy-strip"><span class="buy-label">Total Kebutuhan Obat Utama:</span> ' +
     '<span class="buy-value">' + result.mainPackLabel +
     (result.pair && result.pair.pairPack ? ' + ' + result.pair.pairPack.count + ' bungkus ' + fmt(result.pair.pairPack.size) + ' gram' : '') +
-    '</span><br><span class="buy-label">➕ Ditambah perekat ' + s.sticker.label + ':</span> <span class="buy-value">' + s.packLabel + '</span></div>';
+    '</span><br><span class="buy-label">Bahan Tambahan (Perekat) ' + s.sticker.label + ':</span> <span class="buy-value">' + s.packLabel + '</span></div>';
 
   const mainCard =
     '<div class="reco-block">' +
@@ -283,16 +283,54 @@ function renderResult(result) {
     '<div class="btn-row">' +
       '<button class="btn-ghost" onclick="resetForm()">🔄 Hitung Ulang</button>' +
     '</div>' +
-    '<button class="btn-print" onclick="window.print()">🖨️ Simpan / Cetak Hasil (PDF)</button>';
+    '<button class="btn-print" onclick="cetakPdf()">📄 Cetak Hasil (PDF)</button>';
 
   area.innerHTML =
     '<div class="card result-card">' +
-      '<div class="result-title"><h2>🧾 Resep Belanja ke Kios Pertanian</h2>' +
+      '<div class="result-title"><h2>📄 Hasil Perhitungan Kebutuhan</h2>' +
       '<p>' + luasLabel + ' · ' + result.weedLabels.join(', ') + ' · ' + (result.age === 'muda' ? AGE.muda.short : AGE.dewasa.short) + '</p></div>' +
       mainCard + altHtml + notesHtml + infoLine +
     '</div>' +
     strukMain + strukAlt +
     actions;
+}
+
+/* ---------- cetak / unduh PDF ---------- */
+function cetakPdf() {
+  const btn = document.querySelector('.btn-print');
+  const area = document.getElementById('resultArea');
+  if (!btn || !area) return;
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = '⏳ Menyiapkan PDF…';
+  html2canvas(area, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false })
+    .then(function (canvas) {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pw = pdf.internal.pageSize.getWidth();
+      const ph = pdf.internal.pageSize.getHeight();
+      const imgW = pw;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      let heightLeft = imgH;
+      let position = 0;
+      pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
+      heightLeft -= ph;
+      while (heightLeft > 0) {
+        position -= ph;
+        pdf.addPage();
+        pdf.addImage(imgData, 'JPEG', 0, position, imgW, imgH);
+        heightLeft -= ph;
+      }
+      pdf.save('cawit-hasil-perhitungan.pdf');
+    })
+    .catch(function () {
+      window.print();
+    })
+    .finally(function () {
+      btn.disabled = false;
+      btn.textContent = orig;
+    });
 }
 
 function resetBtnHtml() {

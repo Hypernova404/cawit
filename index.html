@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Cawit — Kalkulator kebutuhan obat semprot gulma kebun sawit untuk petani. Hitung berapa obat, air, dan tangki semprot yang dibutuhkan lahan kamu.">
+  <meta name="description" content="Cawit — Kalkulator kebutuhan herbisida untuk pengendalian gulma di kebun kelapa sawit. Hitung kebutuhan bahan aktif, air, dan kapasitas tangki semprot sesuai luas lahan.">
   <title>Cawit 🌴 Kalkulator Obat Semprot Kebun Sawit</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='48' font-size='48'>🌴</text></svg>">
   <link rel="stylesheet" href="styles.css">
@@ -13,7 +13,7 @@
     <div class="hero-inner">
       <div class="brand">🌴 Cawit</div>
       <h1>Kalkulator Obat Semprot Kebun Sawit</h1>
-      <p class="tagline">Hitung kebutuhan obat, air, dan tangki semprot sebelum belanja ke kios — biar pas, tidak kekurangan atau kebanyakan.</p>
+      <p class="tagline">Hitung kebutuhan herbisida, air, dan kapasitas tangki semprot secara akurat sesuai luas lahan — efisien dan tepat sasaran.</p>
     </div>
   </header>
 
@@ -21,8 +21,8 @@
     <section class="card form-card" id="formCard">
       <div class="field">
         <label for="luas">📐 Luas Lahan (hektar)</label>
-        <input type="number" id="luas" inputmode="decimal" step="0.1" min="0" placeholder="Contoh: 2.5" autocomplete="off">
-        <p class="hint">1 hektar ≈ lapangan bola / 100 m × 100 m. Tidak yakin luas lahanmu? Tanya penyuluh atau ukur saja perkiraannya.</p>
+        <input type="number" id="luas" inputmode="decimal" step="any" min="0" placeholder="Contoh: 2.5" autocomplete="off">
+        <p class="hint">Masukkan luas lahan dalam hektar. Contoh: 1 ha = 10.000 m².</p>
         <p class="error hidden" id="luasError"></p>
       </div>
 
@@ -67,6 +67,8 @@
     <footer class="foot">🌿 Dibuat sederhana untuk petani sawit rakyat Indonesia</footer>
   </main>
 
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
